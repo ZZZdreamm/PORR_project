@@ -16,7 +16,12 @@ for n in 1 2 3 4 5 16 1000 1001 20000; do
         for p in 1 2 3 4 8; do
             got=$(./bubble_omp "$n" "$p" "$seed" | phases)
             if [ "$got" != "$expected" ]; then
-                echo "BLAD: n=$n seed=$seed p=$p: faz $got zamiast $expected" >&2
+                echo "BLAD omp: n=$n seed=$seed p=$p: faz $got zamiast $expected" >&2
+                exit 1
+            fi
+            got=$(./bubble_proc "$n" "$p" "$seed" | phases)
+            if [ "$got" != "$expected" ]; then
+                echo "BLAD proc: n=$n seed=$seed p=$p: faz $got zamiast $expected" >&2
                 exit 1
             fi
         done

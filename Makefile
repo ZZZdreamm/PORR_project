@@ -7,7 +7,7 @@ LDLIBS = -lm
 
 COMMON = src/common.c src/common.h
 
-all: bubble_seq bubble_omp
+all: bubble_seq bubble_omp bubble_proc
 
 bubble_seq: src/bubble_seq.c $(COMMON)
 	$(CC) $(CFLAGS) src/bubble_seq.c src/common.c -o $@ $(LDLIBS)
@@ -15,10 +15,13 @@ bubble_seq: src/bubble_seq.c $(COMMON)
 bubble_omp: src/bubble_omp.c $(COMMON)
 	$(CC) $(CFLAGS) -fopenmp src/bubble_omp.c src/common.c -o $@ $(LDLIBS)
 
+bubble_proc: src/bubble_proc.c $(COMMON)
+	$(CC) $(CFLAGS) src/bubble_proc.c src/common.c -o $@ $(LDLIBS) -lpthread
+
 check: all
 	./scripts/check.sh
 
 clean:
-	rm -f bubble_seq bubble_omp
+	rm -f bubble_seq bubble_omp bubble_proc
 
 .PHONY: all check clean
