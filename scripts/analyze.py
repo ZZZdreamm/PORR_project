@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Liczy przyspieszenia S(n, p) = T(n, 1) / T(n, p) z pliku CSV z pomiarami.
+"""Liczy przyspieszenia S(n, p) = T(n, 1) / T(n, p) z plikow CSV z pomiarami.
 
-Uzycie: scripts/analyze.py results/omp.csv omp
+Uzycie:
+  scripts/analyze.py                        # przetwarza wszystkie CSV z results/
+  scripts/analyze.py results/omp.csv omp    # jeden plik (jak poprzednio)
 
 T(n, 1) to najkrotszy czas bubble_seq, a T(n, p) najkrotszy czas danej wersji:
 zaklocenia od systemu moga pomiar tylko wydluzyc.
@@ -20,6 +22,13 @@ SERIES_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
 TEXT = "#0b0b0b"
 MUTED = "#52514e"
 GRID = "#e5e4e0"
+
+XLABELS = {
+    "omp":  "Liczba watkow p",
+    "proc": "Liczba procesow p",
+    "mpi":  "Liczba procesow p",
+}
+XLABEL_DEFAULT = "p"
 
 
 def load_best_times(path, version):
@@ -64,7 +73,7 @@ def write_table(path, version, parallel, sequential, classic):
     path.write_text("\n".join(lines) + "\n")
 
 
-def plot_speedup(path, parallel, sequential):
+def plot_speedup(path, version, parallel, sequential):
     sizes = sorted(sequential)
     threads = sorted({p for _, p in parallel})
     fig, ax = plt.subplots(figsize=(7.5, 5), dpi=160)
@@ -75,7 +84,7 @@ def plot_speedup(path, parallel, sequential):
         ax.plot(threads, speedups, color=color, linewidth=2, marker="o", markersize=6,
                 markeredgecolor="white", markeredgewidth=1, label=f"n = {n}")
 
-    ax.set_xlabel("Liczba wątków p", color=TEXT)
+    ax.set_xlabel(XLABELS.get(version, XLABEL_DEFAULT), color=TEXT)
     ax.set_ylabel("Przyspieszenie S(n, p)", color=TEXT)
     ax.set_xticks(threads)
     ax.set_xlim(left=0.8)
@@ -88,20 +97,39 @@ def plot_speedup(path, parallel, sequential):
     ax.legend(frameon=False, labelcolor=TEXT)
     fig.tight_layout()
     fig.savefig(path)
+    plt.close(fig)
+
+
+def process(csv_path, version):
+    sequential = {n: t for (n, _), t in load_best_times(csv_path, "seq").items()}
+    if not sequential:
+        print(f"Pomijam {csv_path.name}: brak wierszy 'seq'")
+        return
+    classic = {n: t for (n, _), t in load_best_times(csv_path, "classic").items()}
+    parallel = load_best_times(csv_path, version)
+    if not parallel:
+        print(f"Pomijam {csv_path.name}: brak wierszy '{version}'")
+        return
+
+    table_path = csv_path.parent / f"{version}_tabela.md"
+    plot_path  = csv_path.parent / f"{version}_przyspieszenie.png"
+    write_table(table_path, version, parallel, sequential, classic)
+    plot_speedup(plot_path, version, parallel, sequential)
+    print(f"{version}: {table_path.name}, {plot_path.name}")
 
 
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) == 1:
+        results_dir = Path(__file__).parent.parent / "results"
+        csv_files = sorted(results_dir.glob("*.csv"))
+        if not csv_files:
+            sys.exit("Brak plikow CSV w results/")
+        for csv_path in csv_files:
+            process(csv_path, csv_path.stem)
+    elif len(sys.argv) == 3:
+        process(Path(sys.argv[1]), sys.argv[2])
+    else:
         sys.exit(__doc__)
-    csv_path = Path(sys.argv[1])
-    version = sys.argv[2]
-
-    sequential = {n: t for (n, _), t in load_best_times(csv_path, "seq").items()}
-    classic = {n: t for (n, _), t in load_best_times(csv_path, "classic").items()}
-    parallel = load_best_times(csv_path, version)
-
-    write_table(csv_path.parent / f"{version}_tabela.md", version, parallel, sequential, classic)
-    plot_speedup(csv_path.parent / f"{version}_przyspieszenie.png", parallel, sequential)
 
 
 if __name__ == "__main__":
