@@ -1,0 +1,2 @@
+- **`Makefile`.** Nie ma w nim jeszcze celu `bubble_mpi`. Dopisanie go poza celem `all`, żeby `make` działał u osób bez MPI, to zmiana wspólnego pliku.
+- **`scripts/analyze.py`.** Skrypt podpisuje oś X „Liczba wątków p”. Wykres do tego sprawozdania wygenerowano tym samym skryptem z podpisem „Liczba procesów p”, bez zmiany pliku; potrzebny jest parametr dla podpisu osi.
