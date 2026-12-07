@@ -5,7 +5,7 @@ Sortowanie bąbelkowe w C, zespół 4-osobowy. Zgodnie z zasadą 3 każda osoba 
 | Część | Osoba | Narzędzie | Termin | Stan |
 |---|---|---|---|---|
 | I-A | Osoba 1 | wersja sekwencyjna, kod wspólny, **wątki (OpenMP)** | 8 XII 2026 | gotowe |
-| I-B | Osoba 2 | **procesy współbieżne** (`fork` + pamięć dzielona) | 8 XII 2026 | do zrobienia |
+| I-B | Osoba 2 | **procesy współbieżne** (`fork` + pamięć dzielona) | 8 XII 2026 | gotowe |
 | II-A | Osoba 3 | **przesyłanie komunikatów (MPI)** | 12 I 2027 | do zrobienia |
 | II-B | Osoba 4 | **GPGPU (OpenCL)** | 12 I 2027 | do zrobienia |
 
@@ -28,19 +28,19 @@ Kod jest proceduralny, bez obiektów (zasada 2). Zmiany w `common.h` i `common.c
 
 ## I-A: sekwencyjna + OpenMP (Osoba 1)
 
-Gotowe: [src/bubble_seq.c](src/bubble_seq.c), [src/bubble_omp.c](src/bubble_omp.c), [src/common.c](src/common.c), skrypty i wyniki w [results/](results/). Opis do sprawozdania: [SPRAWOZDANIE_I-A.md](SPRAWOZDANIE_I-A.md).
+Gotowe: [src/bubble_seq.c](src/bubble_seq.c), [src/bubble_omp.c](src/bubble_omp.c), [src/common.c](src/common.c), skrypty i wyniki w [results/](results/). Opis do sprawozdania: część A w [SPRAWOZDANIE_I.md](SPRAWOZDANIE_I.md).
 
 ## I-B: procesy współbieżne (Osoba 2)
 
-Plik: `src/bubble_proc.c`, wersja `proc`.
+Plik: `src/bubble_proc.c`, wersja `proc`. Gotowe: [src/bubble_proc.c](src/bubble_proc.c), wyniki w [results/](results/). Opis do sprawozdania: część B w [SPRAWOZDANIE_I.md](SPRAWOZDANIE_I.md).
 
 - Tablica i zmienne sterujące w pamięci dzielonej: `mmap` z `MAP_SHARED | MAP_ANONYMOUS`, tworzona przed `fork()`.
-- Synchronizacja faz: `pthread_barrier_t` z atrybutem `PTHREAD_PROCESS_SHARED`, umieszczona w tej samej pamięci.
+- Synchronizacja faz: bariera cykliczna z `pthread_mutex_t` i `pthread_cond_t`, oba z atrybutem `PTHREAD_PROCESS_SHARED` (równoważnik `pthread_barrier_t PTHREAD_PROCESS_SHARED`, który nie jest dostępny na macOS).
 - Podział par po równo między `p` procesów przez `pair_start()`, tak samo jak w OpenMP. Każdy proces wywołuje w każdej fazie `bubble_phase()` na swoim zakresie.
-- Norma: każdy proces wpisuje swoją sumę do osobnego pola tablicy dzielonej, a po barierze jeden proces je sumuje. Pola warto rozmieścić co 64 bajty, żeby uniknąć fałszywego współdzielenia.
-- Sumowanie wyników i odczyt czasu odbywają się w procesie głównym po `waitpid()` wszystkich potomków.
+- Norma: każdy proces wpisuje swoją sumę do osobnego pola `norm_slot_t` (wypchanego do 64 B, żeby uniknąć false sharing), a po barierze 1 proces 0 je sumuje.
+- Schemat dwóch barier na fazę identyczny jak w OpenMP.
 
-Dla porównania: wersja OpenMP ma po dwie bariery na fazę. Koszt barier przy n = 100000 jest wyraźnie widoczny w wynikach.
+Wyniki: wersja procesowa nie przyśpiesza obliczeń — koszt barier PTHREAD_PROCESS_SHARED (futex przez jądro, ~67–600 µs/barierę) dominuje nad pracą obliczeniową przy O(n) fazach. Jedynym przypadkiem S > 1 jest p = 2, n = 380000 (S = 1,16). Szczegółowa analiza i wnioski końcowe etapu I w [SPRAWOZDANIE_I.md](SPRAWOZDANIE_I.md).
 
 ## II-A: MPI (Osoba 3)
 
